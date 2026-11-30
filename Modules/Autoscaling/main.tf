@@ -1,6 +1,6 @@
 # ==============================================================================
 # Ticket       : SCRUM-520
-# Module       : Reusable Auto Scaling Module (Launch Template + ASG + Policies)
+# Module       : Reusable Auto Scaling Module (Launch Template + ASG)
 # ==============================================================================
 
 locals {
@@ -21,55 +21,6 @@ locals {
     [aws_security_group.asg[0].id],
     var.security_group_ids
   ) : var.security_group_ids
-}
-
-# ------------------------------------------------------------------------------
-# Optional Security Group for Auto Scaling Instances
-# ------------------------------------------------------------------------------
-resource "aws_security_group" "asg" {
-  count = var.create_security_group ? 1 : 0
-
-  name        = "${local.name_prefix}-asg-sg"
-  description = "Security group for ${local.name_prefix} Auto Scaling instances"
-  vpc_id      = var.vpc_id
-
-  dynamic "ingress" {
-    for_each = var.alb_security_group_id != null ? [var.alb_security_group_id] : []
-    content {
-      description     = "Allow application traffic from ALB"
-      from_port       = var.app_port
-      to_port         = var.app_port
-      protocol        = "tcp"
-      security_groups = [ingress.value]
-    }
-  }
-
-  dynamic "ingress" {
-    for_each = length(var.ingress_cidr_blocks) > 0 ? [var.ingress_cidr_blocks] : []
-    content {
-      description = "Allow application traffic from configured CIDRs"
-      from_port   = var.app_port
-      to_port     = var.app_port
-      protocol    = "tcp"
-      cidr_blocks = ingress.value
-    }
-  }
-
-  egress {
-    description = "Allow all outbound traffic"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = merge(local.common_tags, {
-    Name = "${local.name_prefix}-asg-sg"
-  })
-
-  lifecycle {
-    create_before_destroy = true
-  }
 }
 
 # ------------------------------------------------------------------------------
@@ -175,38 +126,3 @@ resource "aws_autoscaling_group" "this" {
     create_before_destroy = true
   }
 }
-
-# ------------------------------------------------------------------------------
-# Target Tracking Scaling Policies
-# ------------------------------------------------------------------------------
-resource "aws_autoscaling_policy" "cpu_target_tracking" {
-  count = var.enable_cpu_scaling ? 1 : 0
-
-  name                   = "${local.name_prefix}-cpu-scaling-policy"
-  autoscaling_group_name = aws_autoscaling_group.this.name
-  policy_type            = "TargetTrackingScaling"
-
-  target_tracking_configuration {
-    predefined_metric_specification {
-      predefined_metric_type = "ASGAverageCPUUtilization"
-    }
-    target_value = var.cpu_target_value
-  }
-}
-
-resource "aws_autoscaling_policy" "alb_request_tracking" {
-  count = var.alb_resource_label != "" ? 1 : 0
-
-  name                   = "${local.name_prefix}-alb-req-scaling-policy"
-  autoscaling_group_name = aws_autoscaling_group.this.name
-  policy_type            = "TargetTrackingScaling"
-
-  target_tracking_configuration {
-    predefined_metric_specification {
-      predefined_metric_type = "ALBRequestCountPerTarget"
-      resource_label         = var.alb_resource_label
-    }
-    target_value = var.alb_request_count_target
-  }
-}
-
