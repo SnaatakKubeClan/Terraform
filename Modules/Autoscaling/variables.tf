@@ -1,3 +1,9 @@
+variable "aws_region" {
+  description = "AWS region for deploying Auto Scaling resources"
+  type        = string
+  default     = "ap-south-1"
+}
+
 variable "environment" {
   description = "Target deployment environment (e.g., dev, qa, prod)"
   type        = string
