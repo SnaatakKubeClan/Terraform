@@ -63,16 +63,16 @@ pipeline {
                 ]]) {
                     dir("${env.TF_DIR}") {
                         script {
+                            sh 'rm -f .changes_found'
                             def exitCode = sh(
                                 script: 'terraform plan -detailed-exitcode -input=false -var-file="terraform.tfvars" -out=tfplan',
                                 returnStatus: true
                             )
                             if (exitCode == 0) {
                                 echo '[GitOps] Infrastructure matches Git state. Zero drift detected.'
-                                env.CHANGES_FOUND = 'false'
                             } else if (exitCode == 2) {
                                 echo '[GitOps] Drift or new Git changes detected. Plan generated.'
-                                env.CHANGES_FOUND = 'true'
+                                sh 'touch .changes_found'
                             } else {
                                 error("Terraform plan failed with exit code ${exitCode}")
                             }
@@ -86,7 +86,7 @@ pipeline {
             when {
                 allOf {
                     expression { params.GITOPS_ACTION == 'SYNC' }
-                    expression { env.CHANGES_FOUND == 'true' }
+                    expression { fileExists('GitOps_POC/.changes_found') }
                 }
             }
             steps {
