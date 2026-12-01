@@ -120,8 +120,8 @@ Notifications: Slack (#p19-slack-notification) + Email
 
 | **Build** | **Action** | **Result** | **Details** |
 | --- | --- | --- | --- |
-| **Build #1** | `SYNC` | Success | Provisioned `/otms/dev/gitops-poc/service-config` in `ap-south-1` and stored state in `otms-dev-tfstate`. |
-| **Build #2** | `PLAN_ONLY` | Success | Confirmed exit code `0` (zero drift) when AWS matched Git state. |
+| **Build #3** | `SYNC` | Success | Provisioned `/otms/dev/gitops-poc/service-config` (`v1`) in `ap-south-1` and stored state in `otms-dev-tfstate`. |
+| **Build #4** | `PLAN_ONLY` | Success | Confirmed exit code `0` (zero drift) when AWS matched Git state. |
 
 ### Verified AWS Resource
 
@@ -164,7 +164,7 @@ The Terraform GitOps POC (`SCRUM-610`) demonstrates a complete Git-driven infras
 
 | **Name** | **Email** |
 | --- | --- |
-| Anurag Maurya | anurag.maurya.snaatak@mygurukulam.co |
+| Anurag Maurya | <anurag.maurya.snaatak@mygurukulam.co> |
 
 ---
 
@@ -175,4 +175,3 @@ The Terraform GitOps POC (`SCRUM-610`) demonstrates a complete Git-driven infras
 | [Terraform CLI `plan` Documentation](https://developer.hashicorp.com/terraform/cli/commands/plan) | Reference for `-detailed-exitcode` and saved plan files. |
 | [Terraform S3 Backend](https://developer.hashicorp.com/terraform/language/backend/s3) | Official guide for remote state storage in AWS S3. |
 | [SCRUM-610 Branch on GitHub](https://github.com/SnaatakKubeClan/Terraform/tree/SCRUM-610-ANURAAG) | Source repository containing the GitOps POC code and Jenkinsfile. |
-
