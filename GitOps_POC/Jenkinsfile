@@ -1,0 +1,191 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        timeout(time: 15, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+        disableConcurrentBuilds()
+    }
+
+    parameters {
+        choice(
+            name: 'GITOPS_ACTION',
+            choices: ['SYNC', 'PLAN_ONLY', 'DESTROY'],
+            description: 'SYNC = detect drift/changes & reconcile AWS; PLAN_ONLY = dry-run drift check; DESTROY = tear down POC resource'
+        )
+    }
+
+    environment {
+        TF_DIR        = 'GitOps_POC'
+        AWS_REGION    = 'ap-south-1'
+        SLACK_CHANNEL = '#p19-slack-notification'
+        NOTIFY_EMAIL  = 'anurag.maurya.snaatak@mygurukulam.co'
+        TICKET_ID     = 'SCRUM-610'
+        CHANGES_FOUND = 'false'
+    }
+
+    stages {
+        stage('GitOps Init & Format Check') {
+            steps {
+                withCredentials([[
+                    $class: 'AmazonWebServicesCredentialsBinding',
+                    credentialsId: 'aws-terraform-kubeclan',
+                    accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                    secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'
+                ]]) {
+                    dir("${env.TF_DIR}") {
+                        sh 'terraform fmt -check -recursive'
+                        sh 'terraform init -input=false'
+                    }
+                }
+            }
+        }
+
+        stage('Validate Configuration') {
+            steps {
+                dir("${env.TF_DIR}") {
+                    sh 'terraform validate'
+                }
+            }
+        }
+
+        stage('Drift Detection & Plan') {
+            when {
+                expression { params.GITOPS_ACTION != 'DESTROY' }
+            }
+            steps {
+                withCredentials([[
+                    $class: 'AmazonWebServicesCredentialsBinding',
+                    credentialsId: 'aws-terraform-kubeclan',
+                    accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                    secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'
+                ]]) {
+                    dir("${env.TF_DIR}") {
+                        script {
+                            sh 'rm -f .changes_found'
+                            def exitCode = sh(
+                                script: 'terraform plan -detailed-exitcode -input=false -var-file="terraform.tfvars" -out=tfplan',
+                                returnStatus: true
+                            )
+                            if (exitCode == 0) {
+                                echo '[GitOps] Infrastructure matches Git state. Zero drift detected.'
+                            } else if (exitCode == 2) {
+                                echo '[GitOps] Drift or new Git changes detected. Plan generated.'
+                                sh 'touch .changes_found'
+                            } else {
+                                error("Terraform plan failed with exit code ${exitCode}")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('GitOps Reconcile (Apply)') {
+            when {
+                allOf {
+                    expression { params.GITOPS_ACTION == 'SYNC' }
+                    expression { fileExists('GitOps_POC/.changes_found') }
+                }
+            }
+            steps {
+                withCredentials([[
+                    $class: 'AmazonWebServicesCredentialsBinding',
+                    credentialsId: 'aws-terraform-kubeclan',
+                    accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                    secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'
+                ]]) {
+                    dir("${env.TF_DIR}") {
+                        sh 'terraform apply -input=false -auto-approve tfplan'
+                        sh 'terraform output'
+                    }
+                }
+            }
+        }
+
+        stage('Cleanup (Destroy)') {
+            when {
+                expression { params.GITOPS_ACTION == 'DESTROY' }
+            }
+            steps {
+                withCredentials([[
+                    $class: 'AmazonWebServicesCredentialsBinding',
+                    credentialsId: 'aws-terraform-kubeclan',
+                    accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                    secretKeyVariable: 'AWS_SECRET_ACCESS_KEY'
+                ]]) {
+                    dir("${env.TF_DIR}") {
+                        sh 'terraform destroy -input=false -auto-approve -var-file="terraform.tfvars"'
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                def buildStatus = currentBuild.currentResult ?: 'SUCCESS'
+                notifyBuild(buildStatus)
+            }
+            cleanWs(deleteDirs: true, notFailBuild: true)
+        }
+    }
+}
+
+def notifyBuild(String status) {
+    def statusColor = status == 'SUCCESS' ? '#36a64f' : '#e01e5a'
+    def badgeBg     = status == 'SUCCESS' ? '#e3fcef' : '#ffebe6'
+    def badgeText   = status == 'SUCCESS' ? '#006644' : '#de350b'
+
+    def slackMessage = """Terraform GitOps POC: ${status}
+Engineer: Anurag Maurya
+Ticket: SCRUM-610
+Action: ${params.GITOPS_ACTION}
+Drift/Changes: ${env.CHANGES_FOUND}
+Build: #${env.BUILD_NUMBER}
+Build URL: ${env.BUILD_URL}"""
+
+    try {
+        slackSend(
+            channel: env.SLACK_CHANNEL,
+            color: statusColor,
+            tokenCredentialId: 'slack-notification',
+            message: slackMessage
+        )
+    } catch (Exception e) {
+        echo "[WARNING] Slack notification skipped: ${e.getMessage()}"
+    }
+
+    try {
+        emailext(
+            to: env.NOTIFY_EMAIL,
+            subject: "[${status}] Terraform GitOps POC (${params.GITOPS_ACTION}) - Build #${env.BUILD_NUMBER}",
+            body: """
+<!DOCTYPE html>
+<html>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #f4f6f8; padding: 24px;">
+  <div style="max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 8px; border-top: 6px solid ${statusColor}; padding: 24px;">
+    <h2 style="margin: 0 0 12px; color: #172b4d;">Terraform GitOps POC: ${status}</h2>
+    <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+      <tr><td style="padding: 8px 0; font-weight: 600;">Ticket</td><td>SCRUM-610</td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600;">Action</td><td>${params.GITOPS_ACTION}</td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600;">Drift / Changes</td><td>${env.CHANGES_FOUND}</td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600;">Status</td><td><span style="background:${badgeBg};color:${badgeText};padding:3px 8px;border-radius:4px;">${status}</span></td></tr>
+      <tr><td style="padding: 8px 0; font-weight: 600;">Build</td><td>#${env.BUILD_NUMBER}</td></tr>
+    </table>
+    <div style="margin-top: 20px;">
+      <a href="${env.BUILD_URL}" style="background-color: #0052cc; color: #ffffff; padding: 10px 20px; border-radius: 4px; text-decoration: none;">View Jenkins Build</a>
+    </div>
+  </div>
+</body>
+</html>
+            """,
+            mimeType: 'text/html'
+        )
+    } catch (Exception e) {
+        echo "[WARNING] Email notification skipped: ${e.getMessage()}"
+    }
+}
+
