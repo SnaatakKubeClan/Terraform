@@ -10,6 +10,13 @@ terraform {
       version = "~> 5.0"
     }
   }
+
+  backend "s3" {
+    bucket  = "otms-dev-tfstate"
+    key     = "Static_Dev/Attendance_App/Security_Group/terraform.tfstate"
+    region  = "ap-south-1"
+    encrypt = true
+  }
 }
 
 provider "aws" {
