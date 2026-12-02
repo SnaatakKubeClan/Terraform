@@ -13,7 +13,7 @@ provider "aws" {
 # ==================================================
 
 module "network_skeleton" {
- source = "../../../Modules/Network_Skeleton"
+ source = "../../../Network_Skeleton"
 
   # VPC CONFIGURATION
   name              = "ot-ms-dev-sprint5"
