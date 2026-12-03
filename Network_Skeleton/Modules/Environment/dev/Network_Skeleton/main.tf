@@ -1,67 +1,38 @@
-
-# ==================================================
-# AWS PROVIDER
-# ==================================================
-
-provider "aws" {
-  region = "ap-south-1"
-}
-
-
-# ==================================================
-# SPRINT 5 NETWORK SKELETON MODULE
-# ==================================================
-
 module "network_skeleton" {
- source = "../../../Network_Skeleton"
 
-  # VPC CONFIGURATION
-  name              = "ot-ms-dev-sprint5"
-  cidr_block        = "10.0.0.0/16"
-  availability_zone = "ap-south-1a"
-  # PUBLIC SUBNET A
-  public_subnet_cidr = "10.0.0.0/27"
-  public_subnet_name = "ot-ms-dev-sprint5-public-a"
+  source = "../../../Network_Skeleton"
 
-  # PUBLIC SUBNET B
-  public_subnet_b_cidr              = "10.0.0.128/27"
-  public_subnet_b_name              = "ot-ms-dev-sprint5-public-b"
-  public_subnet_b_availability_zone = "ap-south-1b"
+  name              = var.name
+  cidr_block        = var.cidr_block
+  availability_zone = var.availability_zone
 
-  # PRIVATE SUBNETS
-  frontend_subnet_cidr = "10.0.0.32/28"
-  backend_subnet_cidr  = "10.0.0.64/27"
-  database_subnet_cidr = "10.0.0.96/27"
+  public_subnet_cidr = var.public_subnet_cidr
+  public_subnet_name = var.public_subnet_name
 
-  frontend_subnet_name = "ot-ms-dev-sprint5-frontend"
-  backend_subnet_name  = "ot-ms-dev-sprint5-backend"
-  database_subnet_name = "ot-ms-dev-sprint5-database"
+  public_subnet_b_cidr              = var.public_subnet_b_cidr
+  public_subnet_b_name              = var.public_subnet_b_name
+  public_subnet_b_availability_zone = var.public_subnet_b_availability_zone
 
-  # NAT GATEWAY
-  enable_nat_gateway = true
+  frontend_subnet_cidr = var.frontend_subnet_cidr
+  backend_subnet_cidr  = var.backend_subnet_cidr
+  database_subnet_cidr = var.database_subnet_cidr
 
-  # NETWORK ACL
-  enable_network_acl = true
+  frontend_subnet_name = var.frontend_subnet_name
+  backend_subnet_name  = var.backend_subnet_name
+  database_subnet_name = var.database_subnet_name
 
+  enable_nat_gateway = var.enable_nat_gateway
+  enable_network_acl = var.enable_network_acl
 
-  # ROUTE 53
-  enable_route53_private_zone = true
-  private_domain_name         = "dev.otms.internal"
+  enable_route53_private_zone = var.enable_route53_private_zone
+  private_domain_name         = var.private_domain_name
 
-  enable_route53_public_zone = true
-  public_domain_name         = "dev.otms.opstree.com"
+  enable_route53_public_zone = var.enable_route53_public_zone
+  public_domain_name         = var.public_domain_name
 
-  # PRIVATE DNS RECORDS
-  private_dns_records = {}
+  private_dns_records = var.private_dns_records
 
-  # SSH PUBLIC KEY
-  ssh_public_key_file = "keys/ot-ms-dev-ssh-key.pub"
+  ssh_public_key_file = var.ssh_public_key_file
 
-  # COMMON TAGS
-  tags = {
-    Application = "network"
-    Owner       = "Anshul"
-    Environment = "dev"
-    CostCenter  = "KubeClan-DevOps"
-  }
+  tags = var.tags
 }

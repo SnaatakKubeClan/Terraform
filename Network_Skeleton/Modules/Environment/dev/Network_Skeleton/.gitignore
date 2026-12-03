@@ -1,0 +1,16 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+
+# Sensitive backups
+current-state-backup.json
+
+# Plan review
+plan-review.txt
+
+# Logs
+crash.log
+crash.*.log
