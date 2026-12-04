@@ -2,7 +2,6 @@ provider "aws" {
   region = var.aws_region
 }
 
-# Fetch QA network infrastructure outputs
 data "terraform_remote_state" "network" {
   backend = "s3"
 
@@ -13,47 +12,27 @@ data "terraform_remote_state" "network" {
   }
 }
 
-# Reusable Autoscaling module for QA Frontend
-module "frontend_asg" {
-  source = "git::https://github.com/SnaatakKubeClan/Terraform.git//Modules/Autoscaling?ref=SCRUM-520-ANURAAG"
+data "aws_security_group" "default" {
+  name   = "default"
+  vpc_id = data.terraform_remote_state.network.outputs.vpc_id
+}
 
-  environment = var.environment
-  app_name    = var.app_name
-  owner       = var.owner
-  cost_center = var.cost_center
-  extra_tags  = var.extra_tags
+module "frontend" {
+  source = "git::https://github.com/SnaatakKubeClan/Terraform.git//Modules/Standalone_VM?ref=SCRUM-521-MAQBOOL"
 
-  # QA Network Skeleton
-  vpc_id     = data.terraform_remote_state.network.outputs.vpc_id
-  subnet_ids = data.terraform_remote_state.network.outputs.frontend_subnet_ids
-  key_name   = data.terraform_remote_state.network.outputs.ssh_key_name
+  environment   = var.environment
+  application   = var.application
+  owner         = var.owner
+  instance_name = var.instance_name
+  instance_type = var.instance_type
+  ami_id        = var.ami_id
 
-  # Frontend instance configuration
-  ami_id                    = var.ami_id
-  instance_type             = var.instance_type
-  iam_instance_profile_name = var.iam_instance_profile_name
+  subnet_id = data.terraform_remote_state.network.outputs.frontend_subnet_ids[0]
 
-  # Frontend Security Group
-  create_security_group = true
-  app_port              = var.app_port
-  alb_security_group_id = var.alb_security_group_id
-  ingress_cidr_blocks   = []
+  security_group_ids = [data.aws_security_group.default.id]
+  key_name           = data.terraform_remote_state.network.outputs.ssh_key_name
 
-  # Application Load Balancer Target Group
-  target_group_arns = [var.target_group_arn]
-
-  # Auto Scaling configuration
-  min_size                  = var.min_size
-  max_size                  = var.max_size
-  desired_capacity          = var.desired_capacity
-  health_check_type         = "ELB"
-  health_check_grace_period = 300
-
-  # CPU-based scaling
-  enable_cpu_scaling = var.enable_cpu_scaling
-  cpu_target_value   = var.cpu_target_value
-
-  # Optional ALB request-based scaling
-  alb_resource_label       = var.alb_resource_label
-  alb_request_count_target = var.alb_request_count_target
+  root_volume_size_gb = var.root_volume_size_gb
+  root_volume_type    = var.root_volume_type
+  common_tags         = var.common_tags
 }
