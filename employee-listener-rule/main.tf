@@ -1,4 +1,3 @@
-
 # SCRUM-468 - Employee Listener Rule of ALB
 
 data "aws_lb" "main" {
@@ -10,7 +9,6 @@ data "aws_lb_listener" "http" {
   port              = 80
 }
 
-# Create Employee Target Group in the same VPC as ALB
 resource "aws_lb_target_group" "main" {
   name        = "ot-ms-dev-employee-tg-v2"
   port        = 8080
