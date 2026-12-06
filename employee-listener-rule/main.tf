@@ -1,3 +1,4 @@
+
 # SCRUM-468 - Employee Listener Rule of ALB
 
 data "aws_lb" "main" {
@@ -9,8 +10,21 @@ data "aws_lb_listener" "http" {
   port              = 80
 }
 
-data "aws_lb_target_group" "main" {
-  name = "ot-ms-dev-employee-tg"
+# Create Employee Target Group in the same VPC as ALB
+resource "aws_lb_target_group" "main" {
+  name        = "ot-ms-dev-employee-tg-v2"
+  port        = 8080
+  protocol    = "HTTP"
+  target_type = "instance"
+  vpc_id      = data.aws_lb.main.vpc_id
+
+  tags = {
+    Name        = "ot-ms-dev-employee-tg"
+    Application = "employee"
+    Owner       = "Shivam"
+    Environment = "dev"
+    CostCenter  = "CC-OT-DEV-1001"
+  }
 }
 
 resource "aws_lb_listener_rule" "main" {
@@ -19,7 +33,7 @@ resource "aws_lb_listener_rule" "main" {
 
   action {
     type             = "forward"
-    target_group_arn = data.aws_lb_target_group.main.arn
+    target_group_arn = aws_lb_target_group.main.arn
   }
 
   condition {
@@ -39,4 +53,8 @@ resource "aws_lb_listener_rule" "main" {
 
 output "listener_rule_arn" {
   value = aws_lb_listener_rule.main.arn
+}
+
+output "employee_target_group_arn" {
+  value = aws_lb_target_group.main.arn
 }
