@@ -3,7 +3,6 @@
 *.tfstate.*
 *.tfplan
 terraform.tfvars
-backend.tf
 crash.log
 
 # Terraform generated files
