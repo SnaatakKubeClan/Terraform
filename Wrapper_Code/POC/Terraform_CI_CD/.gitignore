@@ -1,0 +1,17 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+terraform.tfvars
+backend.tf
+crash.log
+
+# Terraform generated files
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfplan
+terraform-plan.txt
+crash.log
+crash.*.log

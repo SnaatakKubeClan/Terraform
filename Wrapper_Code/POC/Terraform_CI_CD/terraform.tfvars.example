@@ -1,0 +1,4 @@
+aws_region  = "ap-south-1"
+bucket_name = "REPLACE-WITH-GLOBALLY-UNIQUE-BUCKET-NAME"
+environment = "qa"
+owner       = "Shivam"
