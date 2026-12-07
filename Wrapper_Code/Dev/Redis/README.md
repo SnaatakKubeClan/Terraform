@@ -1,4 +1,4 @@
-# Dev Environment Wrapper | Redis (`SCRUM-544`)
+# Dev Environment Wrapper | Redis 
 
 Terraform wrapper for deploying **Redis** in the **Dev** environment using `Standalone_VM` and `dev/network-skeleton/terraform.tfstate`.
 
