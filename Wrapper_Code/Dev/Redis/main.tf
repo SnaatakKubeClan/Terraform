@@ -32,3 +32,4 @@ module "redis" {
   root_volume_type    = var.root_volume_type
   common_tags         = var.common_tags
 }
+
