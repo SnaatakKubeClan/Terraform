@@ -1,4 +1,4 @@
-```hcl
+
 terraform {
   required_version = ">= 1.10.0"
 
@@ -17,4 +17,3 @@ terraform {
     use_lockfile = true
   }
 }
-```
