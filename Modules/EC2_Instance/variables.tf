@@ -1,16 +1,15 @@
-
-variable "ami_id" {
-  type = string
+variable "subnet_id" {
+  description = "Subnet ID where EC2 instance will be created"
+  type        = string
 }
 
-variable "instance_type" {
-  type = string
+variable "vpc_id" {
+  description = "VPC ID for EC2 security group"
+  type        = string
 }
 
-variable "instance_name" {
-  type = string
-}
-
-variable "environment" {
-  type = string
+variable "associate_public_ip_address" {
+  description = "Whether to assign a public IP"
+  type        = bool
+  default     = true
 }
